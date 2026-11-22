@@ -1,0 +1,18 @@
+{
+  "name": "@htdc/lang",
+  "version": "0.0.1",
+  "description": "An hypertext document markup by HTDC",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [
+    "language",
+    "hypertext",
+    "document",
+    "markup"
+  ],
+  "homepage": "https://htdc.sadgabi20.dev/",
+  "author": "sadgabi20",
+  "license": "MIT"
+}
