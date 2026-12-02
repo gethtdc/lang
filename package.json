@@ -1,18 +1,54 @@
 {
   "name": "@htdc/lang",
   "version": "0.0.1",
-  "description": "An hypertext document markup by HTDC",
-  "main": "index.js",
+  "description": "The HTDC language processor: parses .htdc markup into an HTDC Document.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test test/document.test.js",
+    "prepare": "npm run build",
+    "prepublishOnly": "npm run build"
   },
   "keywords": [
     "language",
     "hypertext",
     "document",
-    "markup"
+    "markup",
+    "htdc",
+    "parser",
+    "typescript"
   ],
   "homepage": "https://htdc.sadgabi20.dev/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gethtdc/lang.git"
+  },
+  "bugs": {
+    "url": "https://github.com/gethtdc/lang/issues"
+  },
   "author": "sadgabi20",
-  "license": "MIT"
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^5.9.3"
+  }
 }
