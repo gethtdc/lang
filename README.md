@@ -208,6 +208,24 @@ const document = doc.toDocument();
 
 Builder methods are chainable. Metadata helpers include `author`, `authors`, `date`, `lang`, and `keywords`. `section(name)` starts a section and routes subsequent blocks into it; `endSection()` returns to the root.
 
+## Examples
+
+Runnable examples live in [`examples/`](./examples):
+
+```sh
+npm run example           # parse examples/sample.htdc and print the document
+npm run example:builder   # build a document with the HTDC builder
+npm run examples          # run both
+```
+
+To parse any other file:
+
+```sh
+node examples/parse.js path/to/document.htdc
+```
+
+The example scripts import `@htdc/lang` by package name, so they also verify the package's `exports` map.
+
 ## `.htdc` syntax
 
 A directive has the form:

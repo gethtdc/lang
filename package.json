@@ -15,6 +15,7 @@
   },
   "files": [
     "dist",
+    "examples",
     "README.md",
     "LICENSE"
   ],
@@ -25,6 +26,9 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "test": "npm run build && node --test test/document.test.js",
+    "example": "npm run build && node examples/parse.js",
+    "example:builder": "npm run build && node examples/builder.js",
+    "examples": "npm run build && node examples/parse.js && node examples/builder.js",
     "prepare": "npm run build",
     "prepublishOnly": "npm run build"
   },

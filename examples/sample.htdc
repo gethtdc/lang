@@ -1,0 +1,34 @@
+/filename htdc-example
+
+/title The HTDC Language
+/subtitle A small document that exercises the parser
+
+/img ./photo.png { width: 50%; title: "An example image" }
+
+/h1 Introduction { id: intro }
+HTDC is a small markup language for structured documents.
+It parses to an *HTDC Document*, a JSON-serializable tree.
+
+/h2 What the parser emits
+/h3 Block nodes
+Headings, paragraphs, lists, and images become block nodes.
+
+/list.ul
+- Headings carry *config.enum* for automatic numbering.
+- Paragraphs keep their *italic* runs as text marks.
+- Images keep their *width* in config.
+
+/h2 Ordered steps
+/list.ol
+- Write some .htdc markup.
+- Parse it with *htdc2doc()*.
+- Render the resulting document with any consumer.
+
+/h2 Definitions
+/list.dl
+- Document: The JSON object returned by the parser.
+- Mark: A non-structural annotation on inline text.
+- Consumer: Software that renders a document.
+
+/h4 A note
+This fourth-level heading is not included in automatic numbering.
