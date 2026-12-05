@@ -62,7 +62,7 @@ Output:
 ## Install
 
 ```sh
-npm install @htdc/lang
+pnpm add @htdc/lang
 ```
 
 The package is ESM-only and requires Node.js 20 or newer.
@@ -213,9 +213,9 @@ Builder methods are chainable. Metadata helpers include `author`, `authors`, `da
 Runnable examples live in [`examples/`](./examples):
 
 ```sh
-npm run example           # parse examples/sample.htdc and print the document
-npm run example:builder   # build a document with the HTDC builder
-npm run examples          # run both
+pnpm example           # parse examples/sample.htdc and print the document
+pnpm example:builder   # build a document with the HTDC builder
+pnpm examples          # run both
 ```
 
 To parse any other file:
@@ -244,6 +244,18 @@ Supported directives:
 Plain text lines become paragraphs. Consecutive lines are joined with a single space. A blank line or a directive closes the current paragraph or list. `*text*` becomes an italic mark. Comments use `/* ... */`.
 
 Config objects accept flat `key: value` pairs separated by `;`, `,`, or newlines. Values may be numbers (`0.25`), percentages (`50%` → `0.5`), booleans, `null`, or quoted strings.
+
+## Development
+
+This repository uses [pnpm](https://pnpm.io/).
+
+```sh
+pnpm install
+pnpm build
+pnpm test
+pnpm examples
+pnpm pack
+```
 
 ## License
 

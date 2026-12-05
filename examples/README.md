@@ -6,7 +6,7 @@ repository root.
 ## Parse a `.htdc` file
 
 ```sh
-npm run example
+pnpm example
 ```
 
 This builds the package, parses `examples/sample.htdc`, and prints the resulting
@@ -21,7 +21,7 @@ node examples/parse.js path/to/document.htdc
 ## Build a document in code
 
 ```sh
-npm run example:builder
+pnpm example:builder
 ```
 
 This uses the chainable `HTDC` builder and prints the resulting document.
@@ -29,8 +29,8 @@ This uses the chainable `HTDC` builder and prints the resulting document.
 ## Run both
 
 ```sh
-npm run examples
+pnpm examples
 ```
 
 The scripts import `@htdc/lang` by package name, which exercises the package's
-`exports` map. The package must be built first; the npm scripts do that for you.
+`exports` map. The package must be built first; the pnpm scripts do that for you.

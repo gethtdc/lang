@@ -7,6 +7,7 @@ dist/
 # Logs
 *.log
 npm-debug.log*
+pnpm-debug.log*
 
 # Test output
 coverage/
