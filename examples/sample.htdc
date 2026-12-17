@@ -2,12 +2,28 @@
 
 /title The HTDC Language
 /subtitle A small document that exercises the parser
+/author Ada Lovelace
+/date 2026-12-17
+/lang en
+/keywords htdc, schema, lang
 
-/img ./photo.png { width: 50%; title: "An example image" }
+/toc Contents { depth: 3 }
 
-/h1 Introduction { id: intro }
+/abstract
+HTDC Lang parses markup into the full **HTDC Schema 1.0** inventory:
+containers, tables, code, footnotes, citations, and extensions.
+/endabstract
+
+/section intro { pagination: { numbering: { format: lower-roman; start: 1 } } }
+/h1 Introduction { id: intro-heading }
 HTDC is a small markup language for structured documents.
-It parses to an *HTDC Document*, a JSON-serializable tree.
+It parses to an *HTDC Document*, a JSON-serializable tree, with
+**bold**, `code`, [links](https://htdc.sadgabi20.dev/), H~2~O, and x^2^.
+See @ref[fig-photo|title] and @cite[knuth1984].@fn[fn-schema]
+
+/figure An example image { id: fig-photo }
+/img ./photo.png { width: 50%; title: "An example image" }
+/endfigure
 
 /h2 What the parser emits
 /h3 Block nodes
@@ -17,6 +33,11 @@ Headings, paragraphs, lists, and images become block nodes.
 - Headings carry *config.numbered* for automatic numbering.
 - Paragraphs keep their *italic* runs as text marks.
 - Images keep their *width* in config.
+- Lists nest when the inner list is indented:
+  /list.ol { marker: lower-alpha }
+  - Nested item one
+  - Nested item two
+  /endlist
 
 /h2 Ordered steps
 /list.ol
@@ -29,6 +50,41 @@ Headings, paragraphs, lists, and images become block nodes.
 - Document: The JSON object returned by the parser.
 - Mark: A non-structural annotation on inline text.
 - Consumer: Software that renders a document.
+
+/blockquote { attribution: "The HTDC specification" }
+The schema is the product; producers and consumers meet at the contract.
+/endblockquote
+
+/code.javascript
+import { htdc2doc } from "@htdc/lang";
+const document = htdc2doc(source);
+/endcode
+
+/table Node kinds { id: tbl-kinds }
+| Kind | Examples |
+| --- | --- |
+| Block | section, table, figure |
+| Inline | text, ref, citation |
+/foot
+| Total { colspan: 2 } | the full inventory |
+/endtable
+
+/hr
+
+/footnote fn-schema
+The schema version this document follows is 1.0.
+/endfootnote
+
+/extension.example.callout { data: { tone: "note"; message: "Extensions are namespaced." } }
+/endsection
+
+/section references { pagination: { break: newPage; numbering: { format: decimal; start: 1 } } }
+/h1 References
+
+/bibliography
+/entry.book knuth1984 { author: "Donald E. Knuth"; title: "The TeXbook"; publisher: "Addison-Wesley"; year: 1984 }
+/endbibliography
+/endsection
 
 /h4 A note
 This fourth-level heading is not included in automatic numbering.
