@@ -12,7 +12,7 @@ import {
     parseDocument,
     parseInline,
     tokenize,
-} from "../dist/index.js";
+} from "@htdc/lang";
 
 test("emits an HTDC Document envelope and semantic AST", () => {
     const document = htdc2doc(`

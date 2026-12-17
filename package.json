@@ -1,61 +1,19 @@
 {
-  "name": "@htdc/lang",
-  "version": "0.1.0",
-  "description": "The HTDC language processor: parses .htdc markup into an HTDC Schema 1.0 document.",
+  "name": "htdc-lang-workspace",
+  "private": true,
   "type": "module",
-  "main": "./dist/index.js",
-  "module": "./dist/index.js",
-  "types": "./dist/index.d.ts",
-  "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
-      "default": "./dist/index.js"
-    }
-  },
-  "files": [
-    "dist",
-    "examples",
-    "README.md",
-    "LICENSE"
-  ],
-  "sideEffects": false,
-  "engines": {
-    "node": ">=20"
-  },
+  "packageManager": "pnpm@10.32.1",
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "pnpm --filter @htdc/lang build",
     "test": "pnpm run build && node --test test/document.test.js",
     "example": "pnpm run build && node examples/parse.js",
     "example:builder": "pnpm run build && node examples/builder.js",
     "examples": "pnpm run build && node examples/parse.js && node examples/builder.js",
-    "prepare": "pnpm run build",
-    "prepublishOnly": "pnpm run build"
-  },
-  "keywords": [
-    "language",
-    "hypertext",
-    "document",
-    "markup",
-    "htdc",
-    "parser",
-    "typescript"
-  ],
-  "homepage": "https://htdc.sadgabi20.dev/",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/gethtdc/lang.git"
-  },
-  "bugs": {
-    "url": "https://github.com/gethtdc/lang/issues"
-  },
-  "author": "sadgabi20",
-  "license": "MIT",
-  "dependencies": {
-    "@htdc/schema": "^1.0.0"
+    "clean": "pnpm --filter @htdc/lang clean",
+    "pack:dry-run": "pnpm --filter @htdc/lang exec npm pack --dry-run"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
-    "typescript": "^5.9.3"
+    "@htdc/lang": "workspace:*",
+    "@htdc/schema": "^1.0.0"
   }
 }
