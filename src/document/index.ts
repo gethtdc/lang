@@ -1,11 +1,6 @@
-import { splitConfig } from "../config.js";
-import { DEFAULT_IMAGE_WIDTH } from "../defaults.js";
-import { parse } from "../parser/index.js";
-import type { RulesetAST } from "../parser/types.js";
-import { HTDC_SCHEMA_VERSION } from "../schema.js";
 import type {
-    DirectiveConfig,
-    HTDCDocument,
+    HTDCBlockNode,
+    HTDCDoc,
     HTDCHeadingNode,
     HTDCImageNode,
     HTDCInlineNode,
@@ -16,8 +11,43 @@ import type {
     HTDCMeta,
     HTDCParagraphNode,
     HTDCTextNode,
-    ParseDocumentOptions,
-} from "../types.js";
+} from "@htdc/schema/types";
+
+import {
+    headingConfig,
+    imageConfig,
+    listConfig,
+    nodeConfig,
+    splitConfig,
+} from "../config.js";
+import { DEFAULT_IMAGE_WIDTH } from "../defaults.js";
+import { parse } from "../parser/index.js";
+import type { ListsTypes, RulesetAST } from "../parser/types.js";
+import { HTDC_SCHEMA_VERSION, type HTDCSchemaVersion } from "../schema.js";
+
+/**
+ * An HTDC Document emitted by this package.
+ *
+ * This is the `HTDCDoc` model from `@htdc/schema`, narrowed to the schema
+ * version this producer emits.
+ */
+export interface HTDCDocument extends Omit<HTDCDoc, "schemaVersion"> {
+    schemaVersion: HTDCSchemaVersion;
+}
+
+export interface ParseDocumentOptions {
+    /**
+     * Metadata supplied by the caller. Values parsed from the source take
+     * precedence, so this can provide a fallback title or extra metadata.
+     */
+    meta?: Partial<HTDCMeta>;
+}
+
+const LIST_TYPE_BY_SOURCE: Record<ListsTypes, HTDCListType> = {
+    ul: "unordered",
+    ol: "ordered",
+    dl: "definition",
+};
 
 function pushText(nodes: HTDCTextNode[], value: string, marks?: HTDCMark[]): void {
     if (value === "") return;
@@ -78,53 +108,86 @@ function textNode(value: string): HTDCTextNode {
     return { type: "text", value };
 }
 
+/**
+ * Build the contents of a list item for Schema 1.0.
+ *
+ * Definition-list items use the source convention `Term: description`: the
+ * term becomes the item's leading inline content and the description becomes
+ * a following paragraph, as required by the schema. Other list items keep
+ * their inline content directly.
+ */
+export function listItemContents(
+    text: string,
+    listType: HTDCListType,
+): HTDCListItemNode["contents"] {
+    if (listType !== "definition") return parseInline(text);
+
+    const match = /^(.+?):\s+([\s\S]+)$/.exec(text.trim());
+    if (!match || match[1].trim() === "" || match[2].trim() === "") {
+        throw new Error(
+            "Definition list items must use the form \"Term: description\" so the term and description can be separated.",
+        );
+    }
+
+    return [
+        ...parseInline(match[1].trim()),
+        {
+            type: "paragraph",
+            contents: parseInline(match[2].trim()),
+        },
+    ];
+}
+
 function headingNode(el: RulesetAST): HTDCHeadingNode {
     const { id, config } = splitConfig(el.config);
-    const nodeConfig: DirectiveConfig = { ...(config ?? {}) };
-
-    // `enum: true` asks renderers to include the heading in numbering. The
-    // actual number is resolved at render time, never stored in the document.
-    if (el.type !== "h4") nodeConfig.enum = true;
+    const level = Number(el.type?.slice(1)) as 1 | 2 | 3 | 4;
+    const nodeHeadingConfig = headingConfig(config, level);
 
     return {
-        type: el.type as HTDCHeadingNode["type"],
+        type: `heading${level}` as HTDCHeadingNode["type"],
         contents: [textNode(el.txt)],
         ...(id === undefined ? {} : { id }),
-        ...(Object.keys(nodeConfig).length === 0 ? {} : { config: nodeConfig }),
+        ...(nodeHeadingConfig === undefined ? {} : { config: nodeHeadingConfig }),
     };
 }
 
 function paragraphNode(el: RulesetAST): HTDCParagraphNode {
     const { id, config } = splitConfig(el.config);
+    const paragraphConfig = nodeConfig(config);
 
     return {
-        type: "p",
+        type: "paragraph",
         contents: parseInline(el.txt),
         ...(id === undefined ? {} : { id }),
-        ...(config === undefined ? {} : { config }),
+        ...(paragraphConfig === undefined ? {} : { config: paragraphConfig }),
     };
 }
 
-function itemNode(el: RulesetAST): HTDCListItemNode {
+function itemNode(el: RulesetAST, listType: HTDCListType): HTDCListItemNode | undefined {
+    if (el.txt.trim() === "") return undefined;
+
     const { id, config } = splitConfig(el.config);
+    const itemConfig = nodeConfig(config);
 
     return {
-        type: "item",
-        contents: parseInline(el.txt),
+        type: "listItem",
+        contents: listItemContents(el.txt, listType),
         ...(id === undefined ? {} : { id }),
-        ...(config === undefined ? {} : { config }),
+        ...(itemConfig === undefined ? {} : { config: itemConfig }),
     };
 }
 
 function listNode(el: RulesetAST): HTDCListNode {
     const { id, config } = splitConfig(el.config);
+    const listType = LIST_TYPE_BY_SOURCE[el.txt as ListsTypes];
+    const nodeListConfig = listConfig(config, listType);
 
     return {
         type: "list",
-        listType: el.txt as HTDCListType,
+        listType,
         contents: [],
         ...(id === undefined ? {} : { id }),
-        ...(config === undefined ? {} : { config }),
+        ...(nodeListConfig === undefined ? {} : { config: nodeListConfig }),
     };
 }
 
@@ -135,29 +198,32 @@ function imageNode(el: RulesetAST): HTDCImageNode {
         ?? DEFAULT_IMAGE_WIDTH;
     const alt = typeof config?.title === "string" ? config.title : undefined;
 
-    const nodeConfig: DirectiveConfig = { ...(config ?? {}), width };
-    delete nodeConfig.title;
+    if (!Number.isFinite(width) || width <= 0 || width > 1) {
+        throw new Error(
+            `Image width must be greater than 0 and at most 1; received ${width}.`,
+        );
+    }
 
     return {
-        type: "img",
+        type: "image",
         src: el.txt,
         ...(alt === undefined ? {} : { alt }),
         ...(id === undefined ? {} : { id }),
-        config: nodeConfig,
+        config: imageConfig(config, width),
     };
 }
 
 /**
  * Parse `.htdc` source into an {@link HTDCDocument}.
  *
- * The result follows the HTDC Schema envelope: `schemaVersion`, `meta`, and a
- * `root` AST. Title and subtitle are metadata, headings use `config.enum`,
- * and `*italic*` runs become text nodes with marks. Nothing is rendered to
- * HTML or PDF.
+ * The result follows HTDC Schema 1.0: `schemaVersion`, `meta`, and a `root`
+ * AST. Title and subtitle are metadata, headings use `config.numbered`, and
+ * `*italic*` runs become text nodes with marks. Nothing is rendered to HTML
+ * or PDF.
  */
 export function parseDocument(src: string, options: ParseDocumentOptions = {}): HTDCDocument {
     const meta: Partial<HTDCMeta> = { ...options.meta };
-    const root: HTDCDocument["root"] = [];
+    let root: HTDCBlockNode[] = [];
 
     let list: HTDCListNode | undefined;
     let item: HTDCListItemNode | undefined;
@@ -207,12 +273,12 @@ export function parseDocument(src: string, options: ParseDocumentOptions = {}): 
                 if (!list) {
                     // An item outside a list still becomes content instead of
                     // being silently dropped.
-                    list = { type: "list", listType: "ul", contents: [] };
+                    list = { type: "list", listType: "unordered", contents: [] };
                     root.push(list);
                 }
 
                 flushItem();
-                item = itemNode(el);
+                item = itemNode(el, list.listType);
                 break;
 
             case "img":
@@ -227,6 +293,10 @@ export function parseDocument(src: string, options: ParseDocumentOptions = {}): 
     }
 
     endList();
+
+    // Schema 1.0 lists must contain at least one item. A list directive with
+    // no items contributes no content, so it is omitted from the document.
+    root = root.filter((node) => node.type !== "list" || node.contents.length > 0);
 
     const title = meta.title?.trim();
     if (!title) {

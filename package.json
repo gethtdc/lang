@@ -1,7 +1,7 @@
 {
   "name": "@htdc/lang",
-  "version": "0.0.1",
-  "description": "The HTDC language processor: parses .htdc markup into an HTDC Document.",
+  "version": "0.1.0",
+  "description": "The HTDC language processor: parses .htdc markup into an HTDC Schema 1.0 document.",
   "type": "module",
   "main": "./dist/index.js",
   "module": "./dist/index.js",
@@ -51,6 +51,9 @@
   },
   "author": "sadgabi20",
   "license": "MIT",
+  "dependencies": {
+    "@htdc/schema": "^1.0.0"
+  },
   "devDependencies": {
     "@types/node": "^26.6.11",
     "typescript": "^5.9.3"
