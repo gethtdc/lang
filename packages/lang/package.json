@@ -1,0 +1,64 @@
+{
+  "name": "@htdc/lang",
+  "version": "0.1.0",
+  "description": "The HTDC language processor: parses .htdc markup into an HTDC Schema 1.0 document.",
+  "license": "MIT",
+  "author": "sadgabi20",
+  "homepage": "https://htdc.sadgabi20.dev/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gethtdc/lang.git",
+    "directory": "packages/lang"
+  },
+  "bugs": {
+    "url": "https://github.com/gethtdc/lang/issues"
+  },
+  "keywords": [
+    "language",
+    "hypertext",
+    "document",
+    "markup",
+    "htdc",
+    "parser",
+    "typescript"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "examples"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "clean": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\"",
+    "build": "tsc -p tsconfig.json",
+    "test": "pnpm run build && node --test test/document.test.js",
+    "example": "pnpm run build && node examples/parse.js",
+    "example:builder": "pnpm run build && node examples/builder.js",
+    "examples": "pnpm run build && node examples/parse.js && node examples/builder.js",
+    "prepack": "npm run clean && npm run build"
+  },
+  "dependencies": {
+    "@htdc/schema": "^1.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^5.9.3"
+  }
+}

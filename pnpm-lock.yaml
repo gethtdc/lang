@@ -6,7 +6,9 @@ settings:
 
 importers:
 
-  .:
+  .: {}
+
+  packages/lang:
     dependencies:
       '@htdc/schema':
         specifier: ^1.0.0
