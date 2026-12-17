@@ -6,7 +6,14 @@ settings:
 
 importers:
 
-  .: {}
+  .:
+    devDependencies:
+      '@htdc/lang':
+        specifier: workspace:*
+        version: link:packages/lang
+      '@htdc/schema':
+        specifier: ^1.0.0
+        version: 1.0.0
 
   packages/lang:
     dependencies:

@@ -212,10 +212,10 @@ Builder methods are chainable. Metadata helpers include `author`, `authors`, `da
 
 ## Examples
 
-Runnable examples live in [`examples/`](./examples). From the repository root:
+Runnable examples live in [`examples/`](../../examples) at the repository root — they are development material and are not part of the published package. From the repository root:
 
 ```sh
-pnpm example           # parse packages/lang/examples/sample.htdc and print the document
+pnpm example           # parse examples/sample.htdc and print the document
 pnpm example:builder   # build a document with the HTDC builder
 pnpm examples          # run both
 ```
@@ -223,7 +223,7 @@ pnpm examples          # run both
 To parse any other file:
 
 ```sh
-node packages/lang/examples/parse.js path/to/document.htdc
+node examples/parse.js path/to/document.htdc
 ```
 
 The example scripts import `@htdc/lang` by package name, so they also verify the package's `exports` map.
@@ -269,7 +269,7 @@ pnpm examples
 pnpm pack:dry-run
 ```
 
-The root scripts delegate to this package; the same `build`, `test`, and `examples` scripts also run inside `packages/lang`.
+Tests and examples live at the repository root (`test/`, `examples/`) and run against this package by name through the workspace; they are not published. The published tarball contains only `dist`, this README, the license, and `package.json`.
 
 ## License
 

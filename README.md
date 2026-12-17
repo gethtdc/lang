@@ -16,7 +16,7 @@ pnpm examples
 pnpm pack:dry-run
 ```
 
-The root scripts delegate to the `@htdc/lang` package in `packages/lang`.
+The publishable package contains only its source and metadata; tests and examples live at the repository root (`test/`, `examples/`) because they are development material, not part of the published tarball. The root `test` and `examples` scripts build the package first, then run against it by package name (`@htdc/lang`) through the workspace.
 
 ## License
 

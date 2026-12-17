@@ -38,8 +38,7 @@
     "./package.json": "./package.json"
   },
   "files": [
-    "dist",
-    "examples"
+    "dist"
   ],
   "sideEffects": false,
   "engines": {
@@ -48,10 +47,6 @@
   "scripts": {
     "clean": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\"",
     "build": "tsc -p tsconfig.json",
-    "test": "pnpm run build && node --test test/document.test.js",
-    "example": "pnpm run build && node examples/parse.js",
-    "example:builder": "pnpm run build && node examples/builder.js",
-    "examples": "pnpm run build && node examples/parse.js && node examples/builder.js",
     "prepack": "npm run clean && npm run build"
   },
   "dependencies": {
