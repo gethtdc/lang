@@ -1,11 +1,5 @@
-import { splitConfig } from "./config.js";
-import { DEFAULT_IMAGE_WIDTH } from "./defaults.js";
-import { parseInline } from "./document/index.js";
-import { HTDC_SCHEMA_VERSION } from "./schema.js";
 import type {
-    DirectiveConfig,
     HTDCBlockNode,
-    HTDCDocument,
     HTDCHeadingNode,
     HTDCImageNode,
     HTDCListItemNode,
@@ -14,8 +8,32 @@ import type {
     HTDCMeta,
     HTDCParagraphNode,
     HTDCSectionNode,
-    ImgConfig,
-} from "./types.js";
+} from "@htdc/schema/types";
+
+import {
+    headingConfig,
+    imageConfig,
+    listConfig,
+    nodeConfig,
+    splitConfig,
+} from "./config.js";
+import { DEFAULT_IMAGE_WIDTH } from "./defaults.js";
+import {
+    listItemContents,
+    parseInline,
+    type HTDCDocument,
+} from "./document/index.js";
+import type { DirectiveConfig } from "./parser/types.js";
+import { HTDC_SCHEMA_VERSION } from "./schema.js";
+
+export type HTDCHeadingLevel = 1 | 2 | 3 | 4;
+
+export interface ImgConfig {
+    title?: string;
+    width?: number;
+}
+
+const ID_PATTERN = /^[A-Za-z][A-Za-z0-9_-]*$/;
 
 /**
  * Chainable builder for an {@link HTDCDocument}.
@@ -37,6 +55,7 @@ export class HTDC {
     private meta: Partial<HTDCMeta>;
     private root: HTDCBlockNode[] = [];
     private container: HTDCBlockNode[] = this.root;
+    private currentSection: HTDCSectionNode | undefined;
     private lists: HTDCListNode[] = [];
 
     constructor(meta?: Partial<HTDCMeta>) {
@@ -49,17 +68,34 @@ export class HTDC {
         return this;
     }
 
-    #heading(level: 1 | 2 | 3 | 4, text: string, config: DirectiveConfig = {}) {
-        const { id, config: rest } = splitConfig(config);
-        const nodeConfig: DirectiveConfig = { ...(rest ?? {}) };
+    #assertSectionHasContent(section: HTDCSectionNode | undefined) {
+        if (section && section.contents.length === 0) {
+            throw new Error(
+                "A section must contain at least one block before it ends.",
+            );
+        }
+    }
 
-        if (level !== 4) nodeConfig.enum = true;
+    #assertContainersHaveContent(nodes: HTDCBlockNode[]) {
+        for (const node of nodes) {
+            if (node.type === "section") {
+                this.#assertSectionHasContent(node);
+                this.#assertContainersHaveContent(node.contents);
+            } else if (node.type === "list" && node.contents.length === 0) {
+                throw new Error("A list must contain at least one list item.");
+            }
+        }
+    }
+
+    #heading(level: HTDCHeadingLevel, text: string, config: DirectiveConfig = {}) {
+        const { id, config: rest } = splitConfig(config);
+        const nodeHeadingConfig = headingConfig(rest, level);
 
         const node: HTDCHeadingNode = {
-            type: `h${level}` as HTDCHeadingNode["type"],
+            type: `heading${level}` as HTDCHeadingNode["type"],
             contents: [{ type: "text", value: text }],
             ...(id === undefined ? {} : { id }),
-            ...(Object.keys(nodeConfig).length === 0 ? {} : { config: nodeConfig }),
+            ...(nodeHeadingConfig === undefined ? {} : { config: nodeHeadingConfig }),
         };
 
         return this.#push(node);
@@ -68,19 +104,30 @@ export class HTDC {
     /**
      * Start a new top-level section. Content added afterwards goes inside it
      * until {@link endSection} is called or another section starts.
+     *
+     * The name becomes the section ID when it matches the HTDC Schema ID
+     * syntax and no explicit `id` is supplied in `config`.
      */
     section(name: string, config: DirectiveConfig = {}) {
+        this.#assertSectionHasContent(this.currentSection);
+
         const { id, config: rest } = splitConfig(config);
-        const sectionId = id ?? name;
+        const sectionId = id ?? (ID_PATTERN.test(name) ? name : undefined);
+        const sectionConfig = nodeConfig(
+            sectionId === undefined && name !== ""
+                ? { ...(rest ?? {}), id: name }
+                : rest,
+        );
 
         const section: HTDCSectionNode = {
             type: "section",
-            ...(sectionId === "" ? {} : { id: sectionId }),
+            ...(sectionId === undefined ? {} : { id: sectionId }),
             contents: [],
-            ...(rest === undefined ? {} : { config: rest }),
+            ...(sectionConfig === undefined ? {} : { config: sectionConfig }),
         };
 
         this.root.push(section);
+        this.currentSection = section;
         this.container = section.contents;
         this.lists = [];
         return this;
@@ -88,6 +135,8 @@ export class HTDC {
 
     /** Return to the document root after a section. */
     endSection() {
+        this.#assertSectionHasContent(this.currentSection);
+        this.currentSection = undefined;
         this.container = this.root;
         this.lists = [];
         return this;
@@ -146,11 +195,12 @@ export class HTDC {
 
     p(text: string, config: DirectiveConfig = {}) {
         const { id, config: rest } = splitConfig(config);
+        const paragraphConfig = nodeConfig(rest);
         const node: HTDCParagraphNode = {
-            type: "p",
+            type: "paragraph",
             contents: parseInline(text),
             ...(id === undefined ? {} : { id }),
-            ...(rest === undefined ? {} : { config: rest }),
+            ...(paragraphConfig === undefined ? {} : { config: paragraphConfig }),
         };
 
         return this.#push(node);
@@ -158,12 +208,13 @@ export class HTDC {
 
     beginList(listType: HTDCListType, config: DirectiveConfig = {}) {
         const { id, config: rest } = splitConfig(config);
+        const nodeListConfig = listConfig(rest, listType);
         const list: HTDCListNode = {
             type: "list",
             listType,
             contents: [],
             ...(id === undefined ? {} : { id }),
-            ...(rest === undefined ? {} : { config: rest }),
+            ...(nodeListConfig === undefined ? {} : { config: nodeListConfig }),
         };
 
         this.#push(list);
@@ -172,16 +223,20 @@ export class HTDC {
     }
 
     endList(listType: HTDCListType) {
-        const list = this.lists.pop();
+        const list = this.lists.at(-1);
         if (!list) {
             throw new Error(`Cannot end a ${listType} list: no list is open.`);
         }
 
         if (list.listType !== listType) {
-            this.lists.push(list);
             throw new Error(`Cannot end a ${listType} list: the open list is ${list.listType}.`);
         }
 
+        if (list.contents.length === 0) {
+            throw new Error("A list must contain at least one list item before it ends.");
+        }
+
+        this.lists.pop();
         return this;
     }
 
@@ -191,12 +246,17 @@ export class HTDC {
             throw new Error("Cannot add a list item: no list is open. Call beginList() first.");
         }
 
+        if (text.trim() === "") {
+            throw new Error("A list item must contain non-whitespace text.");
+        }
+
         const { id, config: rest } = splitConfig(config);
+        const itemConfig = nodeConfig(rest);
         const item: HTDCListItemNode = {
-            type: "item",
-            contents: parseInline(text),
+            type: "listItem",
+            contents: listItemContents(text, list.listType),
             ...(id === undefined ? {} : { id }),
-            ...(rest === undefined ? {} : { config: rest }),
+            ...(itemConfig === undefined ? {} : { config: itemConfig }),
         };
 
         list.contents.push(item);
@@ -205,27 +265,35 @@ export class HTDC {
 
     img(src: string, config: ImgConfig = {}) {
         const width = config.width ?? DEFAULT_IMAGE_WIDTH;
+
+        if (!Number.isFinite(width) || width <= 0 || width > 1) {
+            throw new RangeError(
+                `Image width must be greater than 0 and at most 1; received ${width}.`,
+            );
+        }
+
         const node: HTDCImageNode = {
-            type: "img",
+            type: "image",
             src,
             ...(config.title === undefined ? {} : { alt: config.title }),
-            config: { width },
+            config: imageConfig(undefined, width),
         };
 
         return this.#push(node);
     }
 
-    /** Append `count` line-break nodes. */
+    /** Append a line-break node representing `count` consecutive breaks. */
     br(count: number = 1) {
         if (!Number.isInteger(count) || count < 0) {
             throw new RangeError("br(count) expects a non-negative integer.");
         }
 
-        for (let i = 0; i < count; i++) {
-            this.#push({ type: "br" });
-        }
+        if (count === 0) return this;
 
-        return this;
+        return this.#push({
+            type: "lineBreak",
+            ...(count === 1 ? {} : { config: { count } }),
+        });
     }
 
     /**
@@ -235,6 +303,8 @@ export class HTDC {
      * supplied. Extra metadata can be passed here and is merged last.
      */
     toDocument(meta?: Partial<HTDCMeta>): HTDCDocument {
+        this.#assertContainersHaveContent(this.root);
+
         const merged: Partial<HTDCMeta> = {
             ...this.meta,
             ...meta,

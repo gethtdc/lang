@@ -17,10 +17,10 @@ doc.title("A Short Paper")
     .h1("Introduction")
     .p("The builder produces the same *HTDC Document* as the parser.")
     .h2("Lists")
-    .beginList("ul")
+    .beginList("unordered")
     .item("Chainable methods")
     .item("Typed nodes")
-    .endList("ul")
+    .endList("unordered")
     .h2("Images")
     .img("./photo.png", { width: 0.5, title: "A photo" });
 

@@ -14,7 +14,7 @@ It parses to an *HTDC Document*, a JSON-serializable tree.
 Headings, paragraphs, lists, and images become block nodes.
 
 /list.ul
-- Headings carry *config.enum* for automatic numbering.
+- Headings carry *config.numbered* for automatic numbering.
 - Paragraphs keep their *italic* runs as text marks.
 - Images keep their *width* in config.
 

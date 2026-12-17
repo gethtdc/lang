@@ -7,6 +7,10 @@ settings:
 importers:
 
   .:
+    dependencies:
+      '@htdc/schema':
+        specifier: ^1.0.0
+        version: 1.0.0
     devDependencies:
       '@types/node':
         specifier: ^26.6.11
@@ -16,6 +20,10 @@ importers:
         version: 5.9.3
 
 packages:
+
+  '@htdc/schema@1.0.0':
+    resolution: {integrity: sha512-1hN4YXDYaSHSZZR3IXRN5l9LHb1LUyCLcu0J4UrbsYBAafMy4adXdvySikU7m+FaphjC9xoCXozyl/U/thL2rQ==}
+    engines: {node: '>=18'}
 
   '@types/node@26.6.11':
     resolution: {integrity: sha512-uUyQ2XLEz+EXh34lmS3GhKrkqn/8FU7KUiKRpk347At2bmnMVWss45yz8b4FG/tUtmV1tV/+TVkITItPROyeeQ==}
@@ -29,6 +37,8 @@ packages:
     resolution: {integrity: sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg==}
 
 snapshots:
+
+  '@htdc/schema@1.0.0': {}
 
   '@types/node@26.6.11':
     dependencies:

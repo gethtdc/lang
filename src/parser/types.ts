@@ -1,6 +1,8 @@
-import type { DirectiveConfig } from "../types.js";
+/** A value that can appear in a directive config object. */
+export type ConfigPrimitive = string | number | boolean | null;
 
-export type { ConfigPrimitive, DirectiveConfig } from "../types.js";
+/** Flat key-value pairs parsed from a directive's trailing `{ ... }` object. */
+export type DirectiveConfig = Record<string, ConfigPrimitive>;
 
 export interface Token {
     type: 'IDENT' | 'SYMBOL' | 'SPACE' | 'UNKNOWN';

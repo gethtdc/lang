@@ -10,7 +10,7 @@ pnpm example
 ```
 
 This builds the package, parses `examples/sample.htdc`, and prints the resulting
-HTDC Document as JSON.
+HTDC Schema 1.0 Document as JSON.
 
 To parse a different file:
 
@@ -34,3 +34,5 @@ pnpm examples
 
 The scripts import `@htdc/lang` by package name, which exercises the package's
 `exports` map. The package must be built first; the pnpm scripts do that for you.
+The test suite runs both examples and validates their output with
+`validateDocument` from `@htdc/schema/validate`.

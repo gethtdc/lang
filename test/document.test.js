@@ -1,5 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+
+import { validateDocument } from "@htdc/schema/validate";
 
 import {
     HTDC,
@@ -30,6 +33,8 @@ First paragraph with *italic* text.
 
     assert.deepEqual(Object.keys(document).sort(), ["meta", "root", "schemaVersion"]);
     assert.equal(document.schemaVersion, HTDC_SCHEMA_VERSION);
+    assert.equal(HTDC_SCHEMA_VERSION, "1.0");
+    assert.deepEqual(validateDocument(document), { valid: true, issues: [] });
     assert.deepEqual(document.meta, {
         filename: "sample",
         title: "Sample Document",
@@ -38,12 +43,12 @@ First paragraph with *italic* text.
 
     assert.deepEqual(document.root, [
         {
-            type: "h1",
+            type: "heading1",
             contents: [{ type: "text", value: "Introduction" }],
-            config: { enum: true },
+            config: { numbered: true },
         },
         {
-            type: "p",
+            type: "paragraph",
             contents: [
                 { type: "text", value: "First paragraph with " },
                 { type: "text", value: "italic", marks: [{ type: "italic" }] },
@@ -51,20 +56,20 @@ First paragraph with *italic* text.
             ],
         },
         {
-            type: "h2",
+            type: "heading2",
             contents: [{ type: "text", value: "Details" }],
-            config: { enum: true },
+            config: { numbered: true },
         },
         {
             type: "list",
-            listType: "ul",
+            listType: "unordered",
             contents: [
                 {
-                    type: "item",
+                    type: "listItem",
                     contents: [{ type: "text", value: "One" }],
                 },
                 {
-                    type: "item",
+                    type: "listItem",
                     contents: [
                         { type: "text", value: "Two with " },
                         { type: "text", value: "emphasis", marks: [{ type: "italic" }] },
@@ -73,7 +78,7 @@ First paragraph with *italic* text.
             ],
         },
         {
-            type: "img",
+            type: "image",
             src: "./photo.png",
             alt: "A photo",
             config: { width: 0.5 },
@@ -103,7 +108,7 @@ test("source metadata wins over caller metadata", () => {
     assert.equal(document.meta.lang, "en");
 });
 
-test("headings use config.enum and lift ids out of config", () => {
+test("headings use config.numbered and lift ids out of config", () => {
     const document = parseDocument(`
 /title Headings
 /h1 Intro { id: intro; class: opening }
@@ -114,23 +119,23 @@ test("headings use config.enum and lift ids out of config", () => {
 
     assert.deepEqual(document.root, [
         {
-            type: "h1",
+            type: "heading1",
             id: "intro",
             contents: [{ type: "text", value: "Intro" }],
-            config: { class: "opening", enum: true },
+            config: { class: "opening", numbered: true },
         },
         {
-            type: "h2",
+            type: "heading2",
             contents: [{ type: "text", value: "Child" }],
-            config: { enum: true },
+            config: { numbered: true },
         },
         {
-            type: "h3",
+            type: "heading3",
             contents: [{ type: "text", value: "Deep" }],
-            config: { enum: true },
+            config: { numbered: true },
         },
         {
-            type: "h4",
+            type: "heading4",
             contents: [{ type: "text", value: "Note" }],
         },
     ]);
@@ -169,7 +174,7 @@ test("parses config values and drops comments", () => {
 
     assert.equal(document.root.length, 1);
     assert.deepEqual(document.root[0], {
-        type: "img",
+        type: "image",
         src: "./x.png",
         alt: "A; B",
         config: {
@@ -185,7 +190,7 @@ test("supports the legacy positional image width", () => {
     const document = parseDocument("/title Image\n/img ./x.png 0.35");
 
     assert.deepEqual(document.root[0], {
-        type: "img",
+        type: "image",
         src: "./x.png",
         config: { width: 0.35 },
     });
@@ -199,16 +204,16 @@ test("builds the same document model programmatically", () => {
         .title("Built Document")
         .h1("Introduction")
         .p("Hello *world*.")
-        .beginList("ol")
+        .beginList("ordered")
         .item("First")
         .item("Second")
-        .endList("ol")
+        .endList("ordered")
         .img("./image.png", { width: 0.5, title: "Image" })
         .br(2);
 
     const document = builder.toDocument();
 
-    assert.equal(document.schemaVersion, "0.1");
+    assert.equal(document.schemaVersion, "1.0");
     assert.deepEqual(document.meta, {
         title: "Built Document",
         filename: "built",
@@ -216,12 +221,12 @@ test("builds the same document model programmatically", () => {
 
     assert.deepEqual(document.root, [
         {
-            type: "h1",
+            type: "heading1",
             contents: [{ type: "text", value: "Introduction" }],
-            config: { enum: true },
+            config: { numbered: true },
         },
         {
-            type: "p",
+            type: "paragraph",
             contents: [
                 { type: "text", value: "Hello " },
                 { type: "text", value: "world", marks: [{ type: "italic" }] },
@@ -230,20 +235,19 @@ test("builds the same document model programmatically", () => {
         },
         {
             type: "list",
-            listType: "ol",
+            listType: "ordered",
             contents: [
-                { type: "item", contents: [{ type: "text", value: "First" }] },
-                { type: "item", contents: [{ type: "text", value: "Second" }] },
+                { type: "listItem", contents: [{ type: "text", value: "First" }] },
+                { type: "listItem", contents: [{ type: "text", value: "Second" }] },
             ],
         },
         {
-            type: "img",
+            type: "image",
             src: "./image.png",
             alt: "Image",
             config: { width: 0.5 },
         },
-        { type: "br" },
-        { type: "br" },
+        { type: "lineBreak", config: { count: 2 } },
     ]);
 });
 
@@ -263,7 +267,7 @@ test("builder sections group content", () => {
 
     assert.deepEqual(document.root, [
         {
-            type: "p",
+            type: "paragraph",
             contents: [{ type: "text", value: "Intro" }],
         },
         {
@@ -271,9 +275,9 @@ test("builder sections group content", () => {
             id: "one",
             contents: [
                 {
-                    type: "h1",
+                    type: "heading1",
                     contents: [{ type: "text", value: "One" }],
-                    config: { enum: true },
+                    config: { numbered: true },
                 },
             ],
         },
@@ -282,14 +286,14 @@ test("builder sections group content", () => {
             id: "two",
             contents: [
                 {
-                    type: "h1",
+                    type: "heading1",
                     contents: [{ type: "text", value: "Two" }],
-                    config: { enum: true },
+                    config: { numbered: true },
                 },
             ],
         },
         {
-            type: "p",
+            type: "paragraph",
             contents: [{ type: "text", value: "After" }],
         },
     ]);
@@ -299,13 +303,15 @@ test("builder validates list usage and required metadata", () => {
     const builder = new HTDC();
 
     assert.throws(() => builder.item("orphan"), /no list is open/);
-    assert.throws(() => builder.endList("ul"), /no list is open/);
+    assert.throws(() => builder.endList("unordered"), /no list is open/);
     assert.throws(() => builder.toDocument(), /must have a title/);
     assert.throws(() => builder.br(-1), /non-negative integer/);
 
-    builder.beginList("ul");
-    assert.throws(() => builder.endList("ol"), /the open list is ul/);
-    builder.endList("ul");
+    builder.beginList("unordered");
+    assert.throws(() => builder.endList("ordered"), /the open list is unordered/);
+    assert.throws(() => builder.endList("unordered"), /at least one list item/);
+    builder.item("Now the list has content");
+    builder.endList("unordered");
 });
 
 test("builder exposes metadata helpers", () => {
@@ -327,6 +333,143 @@ test("builder exposes metadata helpers", () => {
         lang: "en",
         keywords: ["document", "htdc"],
     });
+});
+
+
+test("definition lists split terms from descriptions", () => {
+    const document = parseDocument(`
+/title Definitions
+/list.dl
+- Schema: The document model.
+- *Mark*: A non-structural annotation.
+`);
+
+    assert.deepEqual(document.root, [
+        {
+            type: "list",
+            listType: "definition",
+            contents: [
+                {
+                    type: "listItem",
+                    contents: [
+                        { type: "text", value: "Schema" },
+                        {
+                            type: "paragraph",
+                            contents: [{ type: "text", value: "The document model." }],
+                        },
+                    ],
+                },
+                {
+                    type: "listItem",
+                    contents: [
+                        { type: "text", value: "Mark", marks: [{ type: "italic" }] },
+                        {
+                            type: "paragraph",
+                            contents: [
+                                { type: "text", value: "A non-structural annotation." },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    ]);
+    assert.deepEqual(validateDocument(document), { valid: true, issues: [] });
+
+    assert.throws(
+        () => parseDocument("/title Definitions\n/list.dl\n- Schema without a description"),
+        /Term: description/,
+    );
+
+    const builder = new HTDC({ title: "Builder definitions" })
+        .beginList("definition")
+        .item("Node: One object in the document tree.")
+        .endList("definition");
+
+    assert.deepEqual(validateDocument(builder.toDocument()), {
+        valid: true,
+        issues: [],
+    });
+});
+
+test("heading numbering accepts numbered and legacy enum options", () => {
+    const document = parseDocument(`
+/title Numbering
+/h1 Explicitly unnumbered { numbered: false }
+/h2 Legacy unnumbered { enum: false }
+/h4 Explicitly numbered { numbered: true }
+`);
+
+    assert.deepEqual(
+        document.root.map((node) => node.config),
+        [{ numbered: false }, { numbered: false }, { numbered: true }],
+    );
+    assert.deepEqual(validateDocument(document), { valid: true, issues: [] });
+});
+
+test("known config fields are normalized to Schema 1.0 values", () => {
+    const document = parseDocument(`
+/title Config normalization
+/list.ol { marker: lower-alpha; start: 3; screenOnly: true }
+- Third
+/list.ul { marker: decimal; start: 2; screenOnly: "yes" }
+- Bullet
+`);
+
+    assert.deepEqual(document.root[0].config, {
+        marker: "lower-alpha",
+        start: 3,
+        screenOnly: true,
+    });
+    assert.equal(document.root[1].config, undefined);
+    assert.deepEqual(validateDocument(document), { valid: true, issues: [] });
+});
+
+test("empty schema containers are not emitted or built", () => {
+    const document = parseDocument("/title Empty list\n/list.ul\n\nText");
+
+    assert.deepEqual(document.root, [
+        {
+            type: "paragraph",
+            contents: [{ type: "text", value: "Text" }],
+        },
+    ]);
+    assert.deepEqual(validateDocument(document), { valid: true, issues: [] });
+
+    const builder = new HTDC({ title: "Empty section" }).section("empty");
+    assert.throws(() => builder.endSection(), /at least one block/);
+    builder.p("Content").endSection();
+    assert.deepEqual(validateDocument(builder.toDocument()), {
+        valid: true,
+        issues: [],
+    });
+});
+
+test("image widths must fit the Schema 1.0 range", () => {
+    assert.throws(
+        () => parseDocument("/title Image\n/img ./x.png { width: 150% }"),
+        /greater than 0 and at most 1/,
+    );
+    assert.throws(
+        () => new HTDC().img("./x.png", { width: 0 }),
+        /greater than 0 and at most 1/,
+    );
+});
+
+test("repository examples emit valid Schema 1.0 documents", () => {
+    for (const example of ["examples/parse.js", "examples/builder.js"]) {
+        const output = execFileSync(process.execPath, [example], {
+            encoding: "utf8",
+        });
+        const document = JSON.parse(output);
+
+        assert.equal(document.schemaVersion, "1.0", example);
+        assert.deepEqual(
+            validateDocument(document),
+            { valid: true, issues: [] },
+            example,
+        );
+    }
 });
 
 test("exposes the low-level AST parser", () => {
